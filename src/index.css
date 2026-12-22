@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: 'Inter', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+      'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: #0a0b0d;
+    background-color: #ffffff;
+  }
+}
+
+@layer components {
+  .cb-input {
+    @apply h-12 w-full rounded-md border border-cb-hairline bg-cb-canvas px-4 text-base text-cb-ink placeholder:text-cb-muted-soft transition-colors focus:border-2 focus:border-cb-primary focus:outline-none;
+  }
+
+  .cb-btn-primary {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-cb-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-cb-primary-active active:bg-cb-primary-active disabled:cursor-not-allowed disabled:bg-cb-primary-disabled;
+  }
+
+  .cb-btn-secondary {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-cb-surface-strong px-5 text-sm font-semibold text-cb-ink transition-colors hover:bg-cb-hairline;
+  }
+
+  .cb-btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-pill px-3 py-1.5 text-sm font-medium text-cb-body transition-colors hover:bg-cb-surface-strong hover:text-cb-ink;
+  }
+
+  .cb-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle custom scrollbars matching Coinbase hairline aesthetic */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #dee1e6;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8acb3;
+}
