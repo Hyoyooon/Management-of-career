@@ -81,3 +81,13 @@ export function isWeekend(dateKey: string): boolean {
   const day = parseDateKey(dateKey).getDay();
   return day === 0 || day === 6;
 }
+
+/**
+ * 다음 평일(주말 건너뛰기) 반환: 금->월(+3), 토->월(+2), 그 외(+1)
+ */
+export function getNextWorkday(dateKey: string): string {
+  const d = parseDateKey(dateKey);
+  const day = d.getDay();
+  const delta = day === 5 ? 3 : day === 6 ? 2 : 1;
+  return addDays(dateKey, delta);
+}

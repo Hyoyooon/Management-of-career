@@ -366,16 +366,18 @@ export async function createWorkLog(
     title: string;
     content: string;
     status: WorkStatus;
+    seriesId?: string;
   }
 ): Promise<string> {
   const now = new Date().toISOString();
-  const docData = {
+  const docData: Omit<WorkLog, 'id'> = {
     userId,
     date: payload.date,
     projectId: payload.projectId,
     title: payload.title.trim(),
     content: payload.content,
     status: payload.status,
+    ...(payload.seriesId ? { seriesId: payload.seriesId } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -395,7 +397,7 @@ export async function createWorkLog(
 export async function updateWorkLog(
   isDemo: boolean,
   logId: string,
-  payload: Partial<Pick<WorkLog, 'date' | 'projectId' | 'title' | 'content' | 'status'>>
+  payload: Partial<Pick<WorkLog, 'date' | 'projectId' | 'title' | 'content' | 'status' | 'seriesId'>>
 ): Promise<void> {
   const now = new Date().toISOString();
   if (isDemo || !db) {

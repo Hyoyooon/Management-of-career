@@ -41,6 +41,7 @@ export interface WorkLog {
   title: string;
   content: string;
   status: WorkStatus;
+  seriesId?: string;
   createdAt: string;
   updatedAt: string;
 }

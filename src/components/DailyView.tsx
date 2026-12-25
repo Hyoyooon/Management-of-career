@@ -1,12 +1,14 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { Project, ScheduleItem, WorkLog, WorkStatus } from '../types';
-import { addDays, formatKoreanDate, getTodayKey } from '../utils/date';
+import { addDays, formatKoreanDate, getNextWorkday, getTodayKey } from '../utils/date';
 import { PASTEL_PALETTE, STATUS_META, pickNextPastelPreset } from '../constants/palette';
 import {
   Calendar as CalendarIcon,
   Check,
   ChevronLeft,
   ChevronRight,
+  CornerDownRight,
+  Link2,
   List,
   Pencil,
   Plus,
@@ -35,10 +37,11 @@ interface DailyViewProps {
     title: string;
     content: string;
     status: WorkStatus;
+    seriesId?: string;
   }) => Promise<void>;
   onUpdateWorkLog: (
     logId: string,
-    payload: Partial<Pick<WorkLog, 'projectId' | 'title' | 'content' | 'status'>>
+    payload: Partial<Pick<WorkLog, 'projectId' | 'title' | 'content' | 'status' | 'seriesId'>>
   ) => Promise<void>;
   onDeleteWorkLog: (logId: string) => Promise<void>;
 }
@@ -61,7 +64,9 @@ export const DailyView: React.FC<DailyViewProps> = ({
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [status, setStatus] = useState<WorkStatus>('in_progress');
+  const [seriesId, setSeriesId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const pendingContinueRef = useRef<{ projectId: string; title: string; seriesId: string } | null>(null);
 
   // Inline quick project creation inside Daily Editor
   const [showQuickProject, setShowQuickProject] = useState(false);
@@ -76,12 +81,23 @@ export const DailyView: React.FC<DailyViewProps> = ({
     }
   }, [projects, projectId]);
 
-  // Reset editing state when switching dates
+  // Reset editing state when switching dates (or apply pending continuation)
   useEffect(() => {
     setEditingLogId(null);
+    if (pendingContinueRef.current) {
+      const pending = pendingContinueRef.current;
+      pendingContinueRef.current = null;
+      setProjectId(pending.projectId);
+      setTitle(pending.title);
+      setContent('');
+      setStatus('in_progress');
+      setSeriesId(pending.seriesId);
+      return;
+    }
     setTitle('');
     setContent('');
     setStatus('in_progress');
+    setSeriesId(null);
   }, [selectedDate]);
 
   const projectMap = useMemo(() => {
@@ -143,11 +159,13 @@ export const DailyView: React.FC<DailyViewProps> = ({
           title: title.trim(),
           content,
           status,
+          seriesId: seriesId || undefined,
         });
       }
       setTitle('');
       setContent('');
       setStatus('in_progress');
+      setSeriesId(null);
     } finally {
       setSaving(false);
     }
@@ -166,6 +184,21 @@ export const DailyView: React.FC<DailyViewProps> = ({
     setTitle('');
     setContent('');
     setStatus('in_progress');
+    setSeriesId(null);
+  };
+
+  const handleContinueLog = async (log: WorkLog) => {
+    const sid = log.seriesId || `series-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    if (!log.seriesId) {
+      await onUpdateWorkLog(log.id, { seriesId: sid });
+    }
+    const nextDate = getNextWorkday(log.date);
+    pendingContinueRef.current = {
+      projectId: log.projectId,
+      title: log.title,
+      seriesId: sid,
+    };
+    onChangeDate(nextDate);
   };
 
   const handleAddSchedule = async (e: React.FormEvent) => {
@@ -271,15 +304,31 @@ export const DailyView: React.FC<DailyViewProps> = ({
 
         {/* Work Log Editor Card */}
         <section className="rounded-xl border border-cb-hairline bg-cb-canvas p-5 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-cb-ink">
               {editingLogId ? '업무 일지 수정' : '새 업무 일지 작성'}
             </h2>
-            {editingLogId && (
+            {editingLogId ? (
               <button type="button" onClick={cancelEdit} className="cb-btn-ghost text-xs">
                 수정 취소
               </button>
-            )}
+            ) : seriesId ? (
+              <div className="inline-flex items-center gap-2 rounded-pill bg-cb-primary/10 px-3 py-1 text-xs font-semibold text-cb-primary">
+                <Link2 className="w-3.5 h-3.5" />
+                <span>연속 업무 이어서 작성 중</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSeriesId(null);
+                    setTitle('');
+                  }}
+                  className="text-cb-primary/70 hover:text-cb-primary"
+                  title="연속 연결 해제"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : null}
           </div>
 
           <form onSubmit={handleSubmitWorkLog} className="space-y-4">
@@ -483,9 +532,24 @@ export const DailyView: React.FC<DailyViewProps> = ({
                           />
                           {statusMeta.label}
                         </span>
+                        {log.seriesId && (
+                          <span className="inline-flex items-center gap-1 rounded-pill bg-cb-canvas/90 px-2 py-0.5 text-[11px] font-medium text-cb-primary border border-cb-primary/25">
+                            <Link2 className="w-3 h-3" />
+                            연속 업무
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleContinueLog(log)}
+                          className="h-8 rounded-pill bg-cb-canvas/90 px-2.5 inline-flex items-center gap-1 text-xs font-semibold text-cb-primary border border-cb-primary/25 hover:bg-cb-canvas transition-colors"
+                          title="다음 평일에 이 업무 이어서 작성"
+                        >
+                          <CornerDownRight className="w-3.5 h-3.5" />
+                          <span>이어서 작성</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => startEditLog(log)}

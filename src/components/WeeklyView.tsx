@@ -146,8 +146,8 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
                 }
               });
 
-              // Flatten into sub-rows per project (or 1 empty row if no logs)
-              const totalSubRows = Math.max(1, projectGroups.length);
+              // Total table rows for this day (one row per work log)
+              const totalDayRows = dayLogs.length;
 
               if (projectGroups.length === 0) {
                 return (
@@ -213,130 +213,120 @@ export const WeeklyView: React.FC<WeeklyViewProps> = ({
                 );
               }
 
-              return projectGroups.map((group, groupIdx) => {
+              return projectGroups.flatMap((group, groupIdx) => {
                 const proj = projectMap.get(group.projectId);
-                return (
-                  <tr
-                    key={`${dateKey}-${group.projectId}`}
-                    onClick={() => onSelectDateForDaily(dateKey)}
-                    className={`cursor-pointer transition-colors ${
-                      isSelected ? 'bg-cb-primary/[0.02]' : 'hover:bg-cb-surface-soft/40'
-                    }`}
-                  >
-                    {/* Date + Simple Schedules cell (spanned across all project sub-rows for this day) */}
-                    {groupIdx === 0 && (
-                      <td
-                        rowSpan={totalSubRows}
-                        className={`align-top p-3.5 border-r border-cb-hairline ${
-                          weekend ? 'bg-cb-surface-soft/50' : 'bg-cb-canvas'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`cb-mono-num text-sm font-semibold ${
-                              isToday ? 'text-cb-primary' : weekend ? 'text-cb-muted' : 'text-cb-ink'
-                            }`}
-                          >
-                            {mmdd}
-                          </span>
-                          <span
-                            className={`text-xs font-semibold px-1.5 py-0.5 rounded-pill ${
-                              isToday
-                                ? 'bg-cb-primary text-white'
-                                : d.getDay() === 0
-                                ? 'text-cb-down bg-cb-down/10'
-                                : d.getDay() === 6
-                                ? 'text-cb-primary bg-cb-primary/10'
-                                : 'text-cb-body bg-cb-surface-strong'
-                            }`}
-                          >
-                            {dow}
-                          </span>
-                        </div>
+                return group.logs.map((log, logIdx) => {
+                  const meta = STATUS_META[log.status];
+                  return (
+                    <tr
+                      key={log.id}
+                      onClick={() => onSelectDateForDaily(dateKey)}
+                      className={`cursor-pointer transition-colors ${
+                        isSelected ? 'bg-cb-primary/[0.02]' : 'hover:bg-cb-surface-soft/40'
+                      }`}
+                    >
+                      {/* Date + Simple Schedules cell (spanned across all log rows for this day) */}
+                      {groupIdx === 0 && logIdx === 0 && (
+                        <td
+                          rowSpan={totalDayRows}
+                          className={`align-top p-3.5 border-r border-cb-hairline ${
+                            weekend ? 'bg-cb-surface-soft/50' : 'bg-cb-canvas'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`cb-mono-num text-sm font-semibold ${
+                                isToday ? 'text-cb-primary' : weekend ? 'text-cb-muted' : 'text-cb-ink'
+                              }`}
+                            >
+                              {mmdd}
+                            </span>
+                            <span
+                              className={`text-xs font-semibold px-1.5 py-0.5 rounded-pill ${
+                                isToday
+                                  ? 'bg-cb-primary text-white'
+                                  : d.getDay() === 0
+                                  ? 'text-cb-down bg-cb-down/10'
+                                  : d.getDay() === 6
+                                  ? 'text-cb-primary bg-cb-primary/10'
+                                  : 'text-cb-body bg-cb-surface-strong'
+                              }`}
+                            >
+                              {dow}
+                            </span>
+                          </div>
 
-                        {daySchedules.length > 0 && (
-                          <div className="mt-2.5 flex flex-wrap gap-1">
-                            {daySchedules.map((sch) => (
-                              <span
-                                key={sch.id}
-                                className="inline-block rounded-xs bg-cb-surface-strong px-1.5 py-0.5 text-[11px] font-medium text-cb-ink"
-                              >
-                                {sch.title}
-                              </span>
-                            ))}
+                          {daySchedules.length > 0 && (
+                            <div className="mt-2.5 flex flex-wrap gap-1">
+                              {daySchedules.map((sch) => (
+                                <span
+                                  key={sch.id}
+                                  className="inline-block rounded-xs bg-cb-surface-strong px-1.5 py-0.5 text-[11px] font-medium text-cb-ink"
+                                >
+                                  {sch.title}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      )}
+
+                      {/* Project Sub-row Column with Pastel Background (spanned across logs in this project) */}
+                      {logIdx === 0 && (
+                        <td
+                          rowSpan={group.logs.length}
+                          className="align-top p-3.5 border-r border-cb-hairline"
+                          style={{ backgroundColor: proj?.color || '#F7F7F7' }}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="h-2.5 w-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: proj?.dotColor || '#7C828A' }}
+                            />
+                            <span className="text-xs font-semibold text-cb-ink break-words">
+                              {proj?.name || '미분류 프로젝트'}
+                            </span>
+                          </div>
+                        </td>
+                      )}
+
+                      {/* Full Title + Full Content (No Truncation) */}
+                      <td
+                        className="align-top p-3.5 border-r border-cb-hairline"
+                        style={{ backgroundColor: proj?.color ? `${proj.color}66` : undefined }}
+                      >
+                        <div className="text-sm font-semibold text-cb-ink mb-1">{log.title}</div>
+                        {log.content && (
+                          <div className="text-xs text-cb-body whitespace-pre-wrap leading-relaxed">
+                            {log.content}
                           </div>
                         )}
                       </td>
-                    )}
 
-                    {/* Project Sub-row Column with Pastel Background */}
-                    <td
-                      className="align-top p-3.5 border-r border-cb-hairline"
-                      style={{ backgroundColor: proj?.color || '#F7F7F7' }}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: proj?.dotColor || '#7C828A' }}
-                        />
-                        <span className="text-xs font-semibold text-cb-ink break-words">
-                          {proj?.name || '미분류 프로젝트'}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* Full Title + Full Content (No Truncation) */}
-                    <td
-                      className="align-top p-3.5 border-r border-cb-hairline"
-                      style={{ backgroundColor: proj?.color ? `${proj.color}66` : undefined }}
-                    >
-                      <div className="space-y-3">
-                        {group.logs.map((log, logIdx) => (
-                          <div
-                            key={log.id}
-                            className={logIdx > 0 ? 'pt-3 border-t border-cb-hairline/70' : ''}
+                      {/* Status Column (aligned to the top / task title of each row) */}
+                      <td
+                        className="align-top p-3.5 text-center"
+                        style={{ backgroundColor: proj?.color ? `${proj.color}40` : undefined }}
+                      >
+                        <div className="flex justify-center">
+                          <span
+                            className="inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[11px] font-semibold"
+                            style={{
+                              backgroundColor: meta.bgColor,
+                              color: meta.textColor,
+                            }}
                           >
-                            <div className="text-sm font-semibold text-cb-ink mb-1">{log.title}</div>
-                            {log.content && (
-                              <div className="text-xs text-cb-body whitespace-pre-wrap leading-relaxed">
-                                {log.content}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </td>
-
-                    {/* Status Column */}
-                    <td
-                      className="align-top p-3.5 text-center"
-                      style={{ backgroundColor: proj?.color ? `${proj.color}40` : undefined }}
-                    >
-                      <div className="space-y-3">
-                        {group.logs.map((log) => {
-                          const meta = STATUS_META[log.status];
-                          return (
-                            <div key={log.id} className="flex justify-center">
-                              <span
-                                className="inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[11px] font-semibold"
-                                style={{
-                                  backgroundColor: meta.bgColor,
-                                  color: meta.textColor,
-                                }}
-                              >
-                                <span
-                                  className="h-1.5 w-1.5 rounded-full"
-                                  style={{ backgroundColor: meta.dotColor }}
-                                />
-                                {meta.label}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </td>
-                  </tr>
-                );
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: meta.dotColor }}
+                            />
+                            {meta.label}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                });
               });
             })}
           </tbody>
